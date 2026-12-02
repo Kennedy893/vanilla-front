@@ -7,6 +7,7 @@ import Lots from "../pages/Lots";
 import LotDetail from "../components/lots/LotDetail";
 import Transfert from "../pages/Transfert";
 import Exploitation from "../pages/Exploitation";
+import QualityChecks from "../pages/QualityChecks";
 
 export default function AppRouter() {
   return (
@@ -21,7 +22,7 @@ export default function AppRouter() {
         <Route path="/lots/:lotId" element={<LotDetail />} />
         <Route path="/transfers" element={<Transfert />} />
         <Route path="/exploitations" element={<Exploitation />} />
-        <Route path="/controles-qualite" element={<div>Contrôles qualité</div>} />
+        <Route path="/controles-qualite" element={<QualityChecks />} />
         <Route path="/qr-codes" element={<div>QR codes</div>} />
         <Route path="/utilisateurs" element={<div>Utilisateurs</div>} />
       </Route>

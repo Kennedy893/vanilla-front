@@ -1,5 +1,5 @@
 import { getAccessToken, getActiveOrganizationId } from "./authService";
-import type { CreateLotRequest, CreateTransferRequest, Exploitation, FarmUpdateRequest, FarmWriteRequest, FarmsList, Lot, LotHistoryEvent, LotsList, LotStatus, PendingTransferItem } from "../types/types";
+import type { CreateLotRequest, CreateQualityCheckRequest, CreateTransferRequest, EventStatus, Exploitation, FarmUpdateRequest, FarmWriteRequest, FarmsList, Lot, LotHistoryEvent, LotsList, LotStatus, PendingTransferItem, QualityCheckRead, QualityChecksList, QualityResult } from "../types/types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
@@ -94,6 +94,34 @@ export function getLots(
   if (filters.offset) params.set("offset", String(filters.offset));
   const query = params.toString();
   return request<LotsList>(`/api/lots${query ? `?${query}` : ""}`);
+}
+
+export function getQualityChecks(
+  filters: {
+    status?: EventStatus;
+    result?: QualityResult;
+    lotId?: number;
+    order?: "asc" | "desc";
+    limit?: number;
+    offset?: number;
+  } = {}
+): Promise<QualityChecksList> {
+  const params = new URLSearchParams();
+  if (filters.status) params.set("status", filters.status);
+  if (filters.result) params.set("result", filters.result);
+  if (filters.lotId) params.set("lot_id", String(filters.lotId));
+  if (filters.order) params.set("order", filters.order);
+  if (filters.limit) params.set("limit", String(filters.limit));
+  if (filters.offset) params.set("offset", String(filters.offset));
+  const query = params.toString();
+  return request<QualityChecksList>(`/api/quality-checks${query ? `?${query}` : ""}`);
+}
+
+export function createQualityCheck(lotId: number, payload: CreateQualityCheckRequest): Promise<QualityCheckRead> {
+  return request<QualityCheckRead>(`/api/quality-checks/${lotId}`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function getLotDetail(lotId: number): Promise<LotHistoryEvent[]> {

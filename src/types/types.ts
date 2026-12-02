@@ -111,6 +111,52 @@ export interface LotsList {
   status_counts: LotStatusCounts;
 }
 
+export interface QualityCheckListItem {
+  id: number;
+  event_id: number;
+  event_code: string;
+  status: EventStatus;
+  checked_at: string | null;
+  result: QualityResult;
+  grade: string | null;
+  moisture_percentage: string | null;
+  comments: string | null;
+  checked_by: string;
+  validated_by: string | null;
+  validated_at: string | null;
+  location_name: string;
+  lot_id: number;
+  lot_code: string;
+}
+
+export interface QualityChecksList {
+  items: QualityCheckListItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  status_counts: Record<EventStatus, number>;
+}
+
+export interface CreateQualityCheckRequest {
+  checked_date: string;
+  moisture_percentage?: number | null;
+  grade?: string | null;
+  result: QualityResult;
+  comments?: string | null;
+}
+
+export interface QualityCheckRead {
+  id: number;
+  event_id: number;
+  lot_id: number;
+  checked_at: string | null;
+  moisture_percentage: string | null;
+  grade: string | null;
+  result: QualityResult;
+  comments: string | null;
+  checked_by_id: number;
+}
+
 
 // ---------------------------------------------------------------------------
 // Détail d'un lot : GET /lots/{id}  (en-tête du lot + chronologie)
