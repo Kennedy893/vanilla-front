@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CheckCircle2, CircleAlert, MapPin, PackageCheck, Plus, UserRound } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, CircleAlert, LoaderCircle, MapPin, PackageCheck, Plus, UserRound } from "lucide-react";
 import { QUALITY_CHECK_PAGE_SIZE, useQualityChecks } from "../hooks/useQualityChecks";
 import type { EventStatus, QualityResult } from "../types/types";
 import QualityCheckModal from "../components/lots/QualityCheckModal";
+import { validateQualityCheck } from "../services/lotService";
 
 const STATUS_TABS: { value: EventStatus | undefined; label: string }[] = [
   { value: undefined, label: "Tous" },
@@ -47,6 +48,8 @@ function formatDate(value: string | null) {
 
 export default function QualityChecks() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [validatingId, setValidatingId] = useState<number | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [status, setStatus] = useState<EventStatus | undefined>(undefined);
   const [result, setResult] = useState<QualityResult | undefined>(undefined);
   const [order, setOrder] = useState<"asc" | "desc">("desc");
@@ -68,6 +71,25 @@ export default function QualityChecks() {
     if (!statusCounts) return 0;
     if (value) return statusCounts[value] ?? 0;
     return Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
+  };
+
+  const canValidate = ["manager", "owner"].includes(
+    sessionStorage.getItem("active_organization_role")?.toLowerCase() ?? "",
+  );
+
+  const handleValidate = async (checkId: number, lotCode: string) => {
+    if (!window.confirm(`Voulez-vous valider le contrôle qualité du lot ${lotCode} ?`)) return;
+
+    setValidationError(null);
+    setValidatingId(checkId);
+    try {
+      await validateQualityCheck(checkId);
+      refresh();
+    } catch (err) {
+      setValidationError(err instanceof Error ? err.message : "La validation du contrôle qualité a échoué.");
+    } finally {
+      setValidatingId(null);
+    }
   };
 
   return (
@@ -111,6 +133,7 @@ export default function QualityChecks() {
       </div>
 
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">Erreur lors du chargement : {error}</p>}
+      {validationError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{validationError}</p>}
       {loading && <p className="py-10 text-center text-sm text-stone-500">Chargement des contrôles qualité...</p>}
 
       {!loading && !error && items.length === 0 && (
@@ -127,7 +150,7 @@ export default function QualityChecks() {
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-stone-200 text-sm">
                 <thead className="bg-stone-50">
-                  <tr>{["Lot / événement", "Date", "Résultat", "Mesures", "Lieu et contrôleur", "Validation"].map((title) => <th key={title} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-stone-500">{title}</th>)}</tr>
+                  <tr>{["Lot / événement", "Date", "Résultat", "Mesures", "Lieu et contrôleur", "Validation", ...(canValidate ? ["Action"] : [])].map((title) => <th key={title} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-stone-500">{title}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
                   {items.map((check) => (
@@ -156,6 +179,12 @@ export default function QualityChecks() {
                         </span>
                         {check.validated_by && <p className="mt-2 whitespace-nowrap text-xs text-stone-500">Par {check.validated_by}{check.validated_at ? `, le ${formatDate(check.validated_at)}` : ""}</p>}
                       </td>
+                      {canValidate && <td className="px-4 py-4">
+                        {check.status === "pending" && <button type="button" onClick={() => handleValidate(check.id, check.lot_code)} disabled={validatingId !== null} title="Valider ce contrôle" className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-emerald-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700/30 disabled:cursor-not-allowed disabled:opacity-60">
+                          {validatingId === check.id ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                          {validatingId === check.id ? "Validation…" : "Valider"}
+                        </button>}
+                      </td>}
                     </tr>
                   ))}
                 </tbody>

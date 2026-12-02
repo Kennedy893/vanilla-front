@@ -124,6 +124,12 @@ export function createQualityCheck(lotId: number, payload: CreateQualityCheckReq
   });
 }
 
+export function validateQualityCheck(checkId: number): Promise<QualityCheckRead> {
+  return request<QualityCheckRead>(`/api/quality-checks/${checkId}/validate`, {
+    method: "POST",
+  });
+}
+
 export function getLotDetail(lotId: number): Promise<LotHistoryEvent[]> {
   return request<LotHistoryEvent[]>(`/api/lots/${lotId}/history`);
 }
